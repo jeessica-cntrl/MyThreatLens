@@ -1,0 +1,37 @@
+name: Build EXE
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    defaults:
+      run:
+        working-directory: ThreatLens-JavaFX
+        shell: cmd
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build JAR
+        run: mvn -B clean package
+
+      - name: Package installer
+        run: |
+          set "PATH=%PATH%;%WIX%bin;C:\Program Files (x86)\WiX Toolset v3.14\bin"
+          mkdir dist
+          copy target\threatlens.jar dist\
+          jpackage --type exe --name ThreatLens --icon icon.ico --app-version 1.0.0 --vendor ThreatLens --input dist --main-jar threatlens.jar --main-class threatlens.ui.Launcher --dest installer --win-menu --win-shortcut --win-dir-chooser --win-per-user-install
+          move installer\ThreatLens-1.0.0.exe installer\ThreatLens-Setup.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ThreatLens-Setup
+          path: ThreatLens-JavaFX/installer/ThreatLens-Setup.exe
+          if-no-files-found: error
